@@ -17,6 +17,7 @@
 | `fuelgauge-symbol-small.svg` | Mark alone under 48 px: wider skyline cut so it stays open |
 | `fuelgauge-symbol-black.svg` / `-white.svg` / `-small-black.svg` | One-colour marks |
 | `fuelgauge-tile.svg`, `fuelgauge-app-icon.svg` | White mark on an orange tile: favicon, app and social icons |
+| `fuelgauge-social.png` | GitHub social preview (1280 x 640) |
 
 Web icons (favicon.ico, favicon.svg, apple-touch-icon, PWA icons, manifest) live in `docs/`.
 
