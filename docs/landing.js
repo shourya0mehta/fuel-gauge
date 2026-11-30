@@ -134,7 +134,7 @@
       $('cb-sub').textContent = c.name.split(' - ').pop();
       cur = { c, s }; B = null; hover = -1; tourPts = [];
       drawSvg(first && !reduced); readout(); drawHover(); telemetry(s);
-      $('frame-cap').textContent = `${c.name}, ${c.dir_label.toLowerCase()} from ${fmt(c.elev)} m. Orange is the skyline Fuel Gauge found in the photo; dashed white is the skyline a terrain model predicts once the pose is solved. Hover anywhere on the hillside to read the ground.`;
+      $('frame-cap').textContent = 'Orange: the skyline in the photo. Dashed: the skyline the terrain predicts. Hover the hillside to read the ground.';
       loadBlocks(c).then((b) => {
         if (!cur || cur.c.id !== id) return;
         B = b; drawContours();
@@ -324,7 +324,7 @@
       res.forEach(([u, r, , ok]) => { if (Math.abs(r) <= rr) el('circle', { cx: X(u), cy: Y2(r), r: ok ? 1.7 : 1.4, fill: ok ? css('--signal') : '#B5B5B0' }, fg); });
       T.forEach(([u, az]) => { const t = el('text', { x: X(u), y: h - 8, 'text-anchor': 'middle' }, sv); t.textContent = `${((az % 360) + 360) % 360}°`; });
       const kept = res.filter((x) => x[3]).length;
-      $('sky-cap').textContent = `${c.short}: the skyline found in the photo (orange) against the one the terrain predicts after solving the pose (dashed), over ${Math.round(b1 - b0)}° of bearing. Below, the gap at each of ${res.length} columns; the fit ignores the worst ${res.length - kept} (grey), where trees or buildings stand in front of the true skyline. Median error ${s.err.toFixed(2)}°.`;
+      $('sky-cap').textContent = `${c.short}: found (orange) against predicted (dashed). Median error ${s.err.toFixed(2)}°.`;
       if (!sv.dataset.seen) {
         sv.dataset.seen = '1';
         onView(sv.parentElement, () => { if (reduced) { clip.setAttribute('width', w); return; } const t0 = performance.now(); const step = (now) => { const k = Math.min(1, (now - t0) / 1600), e = 1 - Math.pow(1 - k, 3); const cr = sv.querySelector('clipPath rect'); if (cr) cr.setAttribute('width', (w * e).toFixed(1)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
@@ -361,7 +361,7 @@
       try { B = await loadBlocks(c); } catch (e) { return; }
       bg = null; const im = new Image(); im.onload = () => { bg = im; }; im.src = c.hs_light;
       t0 = performance.now(); photo(); key();
-      $('geo-cap').textContent = `${c.name}. Left: every ${16}-pixel ground block in the photo, coloured. Right: the same ${fmt(c.n_blocks)} blocks traced along their lines of sight and dropped onto the map, over shaded relief.`;
+      $('geo-cap').textContent = `${fmt(c.n_blocks)} ground blocks, in the photo and on the map.`;
       if (!anim) anim = requestAnimationFrame(frame);
     }
     function photo() {
@@ -429,11 +429,11 @@
     const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear();
     for (let y = y0; y <= y1; y += 3) ax.insertAdjacentHTML('beforeend', `<span>${y}</span>`);
     const lab = document.createElement('p'); lab.className = 'cap';
-    lab.innerHTML = `The same camera's ${fmt(H.counts.registered)} aligned photos, ${y0} to ${y1}. Black bars are tracked stretches, all joined back to one view. Orange ticks mark the ${H.moves.length} times the camera was knocked or re-aimed.`;
+    lab.innerHTML = `${fmt(H.counts.registered)} photos, ${y0} to ${y1}. Orange ticks: the ${H.moves.length} times the camera was knocked or re-aimed.`;
     box.append(row, mv, ax, lab); onView(box);
     if (S && S.totals) {
       const t = S.totals;
-      $('reg-stats').innerHTML = `<div><b>${pct(t.frames / t.frames_ok)}</b><span>of ${fmt(t.frames_ok)} usable photos from ${t.cams} cameras locked onto a view</span></div><div><b>${t.moved} of ${t.cams}</b><span>cameras were moved to a new mast and kept as a second view</span></div><div><b>${H.moves.length}</b><span>bumps and re-aims caught on this one camera</span></div>`;
+      $('reg-stats').innerHTML = `<div><b>${pct(t.frames / t.frames_ok)}</b><span>of usable photos aligned</span></div><div><b>${t.moved} of ${t.cams}</b><span>cameras moved, still tracked</span></div><div><b>${H.moves.length}</b><span>bumps caught on this camera</span></div>`;
     }
   }
 
@@ -491,7 +491,7 @@
     });
     if (S && S.pooled && S.summary) {
       const hv = S.pooled.hand_vs_auto, p = S.summary.pooled;
-      $('measure-stats').innerHTML = `<div><b>${hv.auto_better} of ${hv.cams}</b><span>cameras where automatic regions beat the network's hand-drawn masks</span></div><div><b>+${Math.round((p.camera_auto_wb.anomaly_r / p.camera_auto.anomaly_r - 1) * 100)}%</b><span>more year-to-year signal after white balance (anomaly r ${p.camera_auto.anomaly_r.toFixed(2)} to ${p.camera_auto_wb.anomaly_r.toFixed(2)})</span></div>`;
+      $('measure-stats').innerHTML = `<div><b>${hv.auto_better} of ${hv.cams}</b><span>cameras where automatic regions beat hand-drawn ones</span></div><div><b>+${Math.round((p.camera_auto_wb.anomaly_r / p.camera_auto.anomaly_r - 1) * 100)}%</b><span>signal after colour correction</span></div>`;
     }
   }
 
@@ -510,9 +510,8 @@
       });
     }
     const box = $('cov-stats');
-    box.innerHTML = `<div><b>${pct(C.wild_seen)}</b><span>of California's wildland in line of sight of at least one camera; ${pct(C.wild_seen2)} of two</span></div>` +
-      (big ? `<div><b>${pct(1 - big.smoke300)}</b><span>of 1,000-acre fires since 2020 started where no camera could see a 300 m smoke column</span></div>` : '') +
-      (s ? `<div><b>+${fmt(s.added_km2)} km²</b><span>of watched wildland from ten new sites, picked from ${fmt(s.candidates)} hilltops</span></div>` : '');
+    box.innerHTML = `<div><b>${pct(C.wild_seen)}</b><span>of California wildland in view</span></div>` +
+      (s ? `<div><b>+${fmt(s.added_km2)} km²</b><span>more from ten new sites</span></div>` : '');
   }
 
   /* ---------------- results ---------------- */
@@ -520,19 +519,17 @@
     if (C) {
       const big = C.ignitions['1,000+ acres'];
       if (big) $('res-cov-num').textContent = pct(1 - big.smoke300);
-      $('res-cov').textContent = `Lines of sight from all ${fmt(C.cameras)} ALERTCalifornia cameras, checked against every wildfire from 2020 to 2025. The big fires that started out of view, including the SCU Lightning Complex and the Claremont Fire, burned ${big ? fmt(big.acres_nosmoke / 1e6, 1) : '1.4'} million acres.`;
       if (C.siting_fires) {
         const f = C.siting_fires; $('res-site-num').textContent = pct(f.acres / f.missed_acres);
-        $('res-site').textContent = `A greedy search over ${fmt(f.candidates)} hilltops picked ten sites that would have seen smoke from ${f.fires} of the ${f.missed_fires} fires no camera could see: ${fmt(f.acres / 1e6, 2)} million of their ${fmt(f.missed_acres / 1e6, 2)} million acres.`;
       }
     }
     if (S && S.summary) {
       const p = S.summary.pooled, nir = S.summary.nir && S.summary.nir.pooled;
-      $('res-bench').textContent = `We scored the cameras against ${fmt(S.totals.samples)} field samples of live fuel moisture, one held-out year at a time. Colour alone does not beat the calendar yet; satellite infrared does. The harness ships with the package, ready for the next signal.`;
+      $('res-bench').textContent = `Not yet. Against ${fmt(S.totals.samples)} field samples, satellite infrared still reads dryness better.`;
       const rows = [['Camera colour', p.camera_auto_wb.anomaly_r, 'var(--ink)'], ...(nir && nir.camera_ndvi ? [['Camera near-infrared', nir.camera_ndvi.anomaly_r, '#9A9A95']] : []), ['Satellite infrared', p.sat_ir_site.anomaly_r, 'var(--signal)']];
       const mx = Math.max(...rows.map((r) => r[1]));
       const bx = $('bench-bars');
-      bx.innerHTML = rows.map(([l, v, col]) => `<div><span>${l}</span><i style="--w:${Math.max(2, v / mx * 100)}%;--c:${col}"></i><b>${v.toFixed(2)}</b></div>`).join('') + '<p class="cap" style="margin-top:2px">Anomaly correlation: does it know a year was unusually wet or dry?</p>';
+      bx.innerHTML = rows.map(([l, v, col]) => `<div><span>${l}</span><i style="--w:${Math.max(2, v / mx * 100)}%;--c:${col}"></i><b>${v.toFixed(2)}</b></div>`).join('') ;
       onView(bx);
     }
   }
@@ -543,7 +540,7 @@
     const clock = () => { const t = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit' }); $('clock').textContent = t; };
     clock(); setInterval(clock, 1000);
     const any = LS && LS.cams ? Object.values(LS.cams)[0] : null;
-    if (any) $('live-updated').textContent = 'Measured daily, latest through ' + new Date(any.dates[any.dates.length - 1] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (any) $('live-updated').textContent = 'Measured through ' + new Date(any.dates[any.dates.length - 1] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const loaded = {};
     const caHour = () => +new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false });
     const day = () => { const hr = caHour(); return hr >= 7 && hr < 19; };
@@ -551,9 +548,9 @@
     if (note) note.hidden = day();
     L.cams.forEach((c) => {
       const ch = c.change || {}; const worst = Object.entries(ch).sort((a, b) => a[1].delta - b[1].delta)[0];
-      const a = document.createElement('a'); a.className = 'cam'; a.href = 'research.html#live';
+      const a = document.createElement('div'); a.className = 'cam';
       a.innerHTML = `<div class="cam-media"><img alt="Live frame from ${c.name}" loading="lazy"><span class="live-tag"><span class="pulse"></span>LIVE</span><span class="age">now</span></div>
-        <div class="cam-body"><b>${c.short}</b><span>${c.dir_label}, skyline fit ${c.median_err_deg.toFixed(2)}°</span><em>${worst && worst[1].delta < 0 ? 'Browning fastest: ' + worst[0] : 'Holding green across the view'}</em></div>`;
+        <div class="cam-body"><b>${c.short}</b><span>${c.dir_label}, fit ${c.median_err_deg.toFixed(2)}°</span><em>${worst && worst[1].delta < 0 ? 'Drying fastest: ' + worst[0] : 'Holding green'}</em></div>`;
       const im = a.querySelector('img'), age = a.querySelector('.age'), tag = a.querySelector('.live-tag');
       const daylight = () => { im.src = c.img_oct; age.textContent = 'daytime view'; tag.innerHTML = 'NIGHT AT THE RIDGE'; loaded[c.id] = 0; };
       im.onerror = () => { im.onerror = null; daylight(); };
