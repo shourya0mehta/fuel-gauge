@@ -1,6 +1,7 @@
-/* In-page links scroll the whole way, smoothly, using the browser's own smooth scroll (it runs off the main
-   thread, so it stays fluid while the page animates). The target is measured under the sticky nav; if
-   something above it changed size during the trip, one short smooth correction follows when the scroll ends. */
+/* In-page links glide the whole distance to their section, frame by frame, with an ease-in-out curve.
+   (Chrome's built-in smooth scroll jumps most of a long distance in one frame, which reads as a jump.)
+   The target is re-read every frame, so it lands exactly under the sticky nav even if something above it
+   changes size on the way. Any wheel, touch or key from the reader takes over at once. */
 (() => {
   'use strict';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,24 +15,23 @@
   const topOf = (el) => Math.max(0, Math.min(root.scrollHeight - innerHeight, el.getBoundingClientRect().top + scrollY - offset(el)));
   const targetOf = (hash) => { try { return hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } };
   const setPad = () => { root.style.scrollPaddingTop = offset() + 'px'; };
+  const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
-  let pending = null, touched = false;
-  ['wheel', 'touchstart', 'keydown'].forEach((t) => addEventListener(t, () => { touched = true; }, { passive: true }));
-  const settle = () => {
-    const el = pending; pending = null;
-    if (!el || touched) return;
-    const want = topOf(el);
-    if (Math.abs(want - scrollY) > 2) scrollTo({ top: want, behavior: 'smooth' });
-  };
-  addEventListener('scrollend', settle);
+  let raf = 0;
+  const cancel = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+  ['wheel', 'touchstart', 'keydown'].forEach((t) => addEventListener(t, cancel, { passive: true }));
 
   function go(el, smooth) {
-    setPad(); touched = false;
-    const want = topOf(el);
-    if (!smooth || Math.abs(want - scrollY) < 2) { scrollTo({ top: want, behavior: 'instant' }); return; }
-    pending = el;
-    scrollTo({ top: want, behavior: 'smooth' });
-    if (!('onscrollend' in window)) setTimeout(settle, 1100);
+    cancel(); setPad();
+    const from = scrollY, dist = Math.abs(topOf(el) - from);
+    if (!smooth || dist < 2) { scrollTo(0, topOf(el)); return; }
+    const D = Math.min(1100, 520 + dist * 0.07), t0 = performance.now();
+    const frame = (now) => {
+      const k = Math.min(1, (now - t0) / D);
+      scrollTo(0, from + (topOf(el) - from) * ease(k));
+      raf = k < 1 ? requestAnimationFrame(frame) : 0;
+    };
+    raf = requestAnimationFrame(frame);
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
     el.focus({ preventScroll: true });
   }
