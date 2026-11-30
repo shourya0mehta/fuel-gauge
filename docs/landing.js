@@ -102,7 +102,7 @@
     getJSON('data/study.json').catch(() => null), getJSON('data/coverage.json').catch(() => null), getJSON('data/cam/cucamongasouth.json').catch(() => null)])
     .then(([SK, L, LS, H, S, C, CD]) => {
       const parts = [() => instrument(SK, L), () => pixelDemo(L), () => skylineChart(SK, L), () => geo(L), () => H && registration(H, S),
-        () => CD && measureBlock(CD, S), () => C && coverage(C), () => results(S, C), () => live(L, LS), () => terminal()];
+        () => CD && measureBlock(CD, S), () => C && coverage(C), () => live(L, LS), () => terminal()];
       parts.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     })
     .catch((e) => console.error(e));
@@ -134,7 +134,6 @@
       $('cb-sub').textContent = c.name.split(' - ').pop();
       cur = { c, s }; B = null; hover = -1; tourPts = [];
       drawSvg(first && !reduced); readout(); drawHover(); telemetry(s);
-      $('frame-cap').textContent = 'Orange: the skyline in the photo. Dashed: the skyline the terrain predicts. Hover the hillside to read the ground.';
       loadBlocks(c).then((b) => {
         if (!cur || cur.c.id !== id) return;
         B = b; drawContours();
@@ -219,7 +218,7 @@
     function readout() {
       const ro = $('readout'), { c, s } = cur;
       if (hover < 0 || !B || !B.usable[hover] || B.dist[hover] == null) {
-        ro.innerHTML = `<div class="big">${c.short}</div><dl><dt>Pose solved from</dt><dd>skyline only</dd><dt>Ground blocks</dt><dd>${fmt(c.n_blocks)}</dd><dt>Elevation</dt><dd>${fmt(c.elev)} m</dd></dl><p class="hint">${B ? 'Hover the hillside to read the ground' : 'Loading the ground lookup'}</p>`;
+        ro.innerHTML = `<div class="big">${c.short}</div><dl><dt>Pose solved from</dt><dd>skyline only</dd><dt>Ground blocks</dt><dd>${fmt(c.n_blocks)}</dd><dt>Elevation</dt><dd>${fmt(c.elev)} m</dd></dl>`;
         return;
       }
       const i = hover, x = i % B.gw, d = B.dist[i], lc = LC[B.lc[i]];
@@ -323,8 +322,6 @@
       el('rect', { x: m.l, y: Y2(s.err), width: w - m.l - m.r, height: Math.max(1, Y2(-s.err) - Y2(s.err)), fill: css('--signal'), 'fill-opacity': 0.14 }, sv);
       res.forEach(([u, r, , ok]) => { if (Math.abs(r) <= rr) el('circle', { cx: X(u), cy: Y2(r), r: ok ? 1.7 : 1.4, fill: ok ? css('--signal') : '#B5B5B0' }, fg); });
       T.forEach(([u, az]) => { const t = el('text', { x: X(u), y: h - 8, 'text-anchor': 'middle' }, sv); t.textContent = `${((az % 360) + 360) % 360}°`; });
-      const kept = res.filter((x) => x[3]).length;
-      $('sky-cap').textContent = `${c.short}: found (orange) against predicted (dashed). Median error ${s.err.toFixed(2)}°.`;
       if (!sv.dataset.seen) {
         sv.dataset.seen = '1';
         onView(sv.parentElement, () => { if (reduced) { clip.setAttribute('width', w); return; } const t0 = performance.now(); const step = (now) => { const k = Math.min(1, (now - t0) / 1600), e = 1 - Math.pow(1 - k, 3); const cr = sv.querySelector('clipPath rect'); if (cr) cr.setAttribute('width', (w * e).toFixed(1)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
@@ -361,7 +358,6 @@
       try { B = await loadBlocks(c); } catch (e) { return; }
       bg = null; const im = new Image(); im.onload = () => { bg = im; }; im.src = c.hs_light;
       t0 = performance.now(); photo(); key();
-      $('geo-cap').textContent = `${fmt(c.n_blocks)} ground blocks, in the photo and on the map.`;
       if (!anim) anim = requestAnimationFrame(frame);
     }
     function photo() {
@@ -428,9 +424,7 @@
     const ax = document.createElement('div'); ax.className = 'axis';
     const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear();
     for (let y = y0; y <= y1; y += 3) ax.insertAdjacentHTML('beforeend', `<span>${y}</span>`);
-    const lab = document.createElement('p'); lab.className = 'cap';
-    lab.innerHTML = `${fmt(H.counts.registered)} photos, ${y0} to ${y1}. Orange ticks: the ${H.moves.length} times the camera was knocked or re-aimed.`;
-    box.append(row, mv, ax, lab); onView(box);
+    box.append(row, mv, ax); onView(box);
     if (S && S.totals) {
       const t = S.totals;
       $('reg-stats').innerHTML = `<div><b>${pct(t.frames / t.frames_ok)}</b><span>of usable photos aligned</span></div><div><b>${t.moved} of ${t.cams}</b><span>cameras moved, still tracked</span></div><div><b>${H.moves.length}</b><span>bumps caught on this camera</span></div>`;
@@ -514,25 +508,6 @@
       (s ? `<div><b>+${fmt(s.added_km2)} km²</b><span>more from ten new sites</span></div>` : '');
   }
 
-  /* ---------------- results ---------------- */
-  function results(S, C) {
-    if (C) {
-      const big = C.ignitions['1,000+ acres'];
-      if (big) $('res-cov-num').textContent = pct(1 - big.smoke300);
-      if (C.siting_fires) {
-        const f = C.siting_fires; $('res-site-num').textContent = pct(f.acres / f.missed_acres);
-      }
-    }
-    if (S && S.summary) {
-      const p = S.summary.pooled, nir = S.summary.nir && S.summary.nir.pooled;
-      $('res-bench').textContent = `Not yet. Against ${fmt(S.totals.samples)} field samples, satellite infrared still reads dryness better.`;
-      const rows = [['Camera colour', p.camera_auto_wb.anomaly_r, 'var(--ink)'], ...(nir && nir.camera_ndvi ? [['Camera near-infrared', nir.camera_ndvi.anomaly_r, '#9A9A95']] : []), ['Satellite infrared', p.sat_ir_site.anomaly_r, 'var(--signal)']];
-      const mx = Math.max(...rows.map((r) => r[1]));
-      const bx = $('bench-bars');
-      bx.innerHTML = rows.map(([l, v, col]) => `<div><span>${l}</span><i style="--w:${Math.max(2, v / mx * 100)}%;--c:${col}"></i><b>${v.toFixed(2)}</b></div>`).join('') ;
-      onView(bx);
-    }
-  }
 
   /* ---------------- live network ---------------- */
   function live(L, LS) {
