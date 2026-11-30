@@ -67,7 +67,7 @@ code, pre, kbd { font-family: var(--mono); }
 .nav.scrolled { border-bottom-color: var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: 30px; height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 650; font-size: 1.12rem; letter-spacing: -0.04em; }
-.brand svg { width: 28px; height: 28px; flex: none; }
+.brand svg { width: 35px; height: 22.7px; flex: none; transform: translateY(-1px); }
 .nav nav { display: flex; gap: 26px; }
 .nav nav a { text-decoration: none; color: var(--slate); font-size: 0.93rem; font-weight: 500; }
 .nav nav a:hover, .nav nav a[aria-current="page"] { color: var(--ink); }
